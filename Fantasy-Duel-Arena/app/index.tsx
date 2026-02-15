@@ -146,13 +146,21 @@ export default function GameScreen() {
   const playEffectSound = async (effect: VisualEffect) => {
     try {
       let soundUri = '';
-      if (effect.type === 'damage') soundUri = 'https://www.soundjay.com/buttons/sounds/button-10.mp3';
+      if (effect.type === 'damage') {
+        if (effect.dmgType === 'critical') soundUri = 'https://www.soundjay.com/buttons/sounds/button-37.mp3';
+        else if (effect.dmgType === 'heal') soundUri = 'https://www.soundjay.com/magic/magic-chime-02.mp3';
+        else soundUri = 'https://www.soundjay.com/buttons/sounds/button-10.mp3';
+      }
       if (effect.type === 'shatter') soundUri = 'https://www.soundjay.com/misc/sounds/glass-shatter-1.mp3';
-      if (effect.type === 'spell') soundUri = 'https://www.soundjay.com/magic/magic-chime-01.mp3';
+      if (effect.type === 'spell') {
+        if (effect.spellType === 'bolt') soundUri = 'https://www.soundjay.com/nature/sounds/thunder-1.mp3';
+        else if (effect.spellType === 'surge') soundUri = 'https://www.soundjay.com/magic/magic-chime-03.mp3';
+        else soundUri = 'https://www.soundjay.com/magic/magic-chime-01.mp3';
+      }
+      if (effect.type === 'attackLine') soundUri = 'https://www.soundjay.com/mechanical/sounds/sword-schwing-1.mp3';
       
       if (soundUri) {
-        const { sound } = await Audio.Sound.createAsync({ uri: soundUri });
-        await sound.playAsync();
+        const { sound } = await Audio.Sound.createAsync({ uri: soundUri }, { shouldPlay: true, volume: 0.6 });
         sound.setOnPlaybackStatusUpdate((status) => {
           if (status.isLoaded && status.didJustFinish) {
             sound.unloadAsync();
