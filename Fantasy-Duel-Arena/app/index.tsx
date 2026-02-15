@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { Audio } from 'expo-av';
 import {
   View,
   Text,
@@ -139,7 +140,29 @@ export default function GameScreen() {
 
   const addEffect = useCallback((effect: VisualEffect) => {
     setEffects(prev => [...prev, effect]);
+    playEffectSound(effect);
   }, []);
+
+  const playEffectSound = async (effect: VisualEffect) => {
+    try {
+      let soundUri = '';
+      if (effect.type === 'damage') soundUri = 'https://www.soundjay.com/buttons/sounds/button-10.mp3';
+      if (effect.type === 'shatter') soundUri = 'https://www.soundjay.com/misc/sounds/glass-shatter-1.mp3';
+      if (effect.type === 'spell') soundUri = 'https://www.soundjay.com/magic/magic-chime-01.mp3';
+      
+      if (soundUri) {
+        const { sound } = await Audio.Sound.createAsync({ uri: soundUri });
+        await sound.playAsync();
+        sound.setOnPlaybackStatusUpdate((status) => {
+          if (status.isLoaded && status.didJustFinish) {
+            sound.unloadAsync();
+          }
+        });
+      }
+    } catch (e) {
+      console.log('Sound error', e);
+    }
+  };
 
   const removeEffect = useCallback((id: string) => {
     setEffects(prev => prev.filter(e => e.id !== id));
