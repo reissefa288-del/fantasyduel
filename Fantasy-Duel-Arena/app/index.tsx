@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Audio } from 'expo-av';
 import {
@@ -9,6 +10,7 @@ import {
   ImageBackground,
   Platform,
   Dimensions,
+  SafeAreaView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -68,6 +70,7 @@ function nextEffectId() {
 }
 
 export default function GameScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === 'web' ? WEB_TOP_INSET : insets.top;
   const bottomInset = Platform.OS === 'web' ? WEB_BOTTOM_INSET : insets.bottom;
@@ -203,9 +206,9 @@ export default function GameScreen() {
 
   const drawCard = useCallback(() => {
     setGame(prev => {
-      if (prev.currentPhase !== 'draw') return prev;
+      if (prev.currentPhase !== 'cekme') return prev;
       if (prev.playerDeck.length === 0) {
-        return { ...prev, currentPhase: 'main', message: 'No cards left to draw! Place or battle.' };
+        return { ...prev, currentPhase: 'ana', message: 'Çekilecek kart kalmadı! Kart oyna veya savaş.' };
       }
       const newDeck = [...prev.playerDeck];
       const drawnCard = newDeck.shift()!;
@@ -213,8 +216,8 @@ export default function GameScreen() {
         ...prev,
         playerHand: [...prev.playerHand, drawnCard],
         playerDeck: newDeck,
-        currentPhase: 'main',
-        message: `Drew ${drawnCard.name}! Place cards or enter battle.`,
+        currentPhase: 'ana',
+        message: `${drawnCard.name} çekildi! Kartlarını yerleştir veya savaşa gir.`,
       };
     });
     haptic();
@@ -223,17 +226,17 @@ export default function GameScreen() {
   const selectHandCard = useCallback((index: number) => {
     if (animatingBattle) return;
     setGame(prev => {
-      if (prev.currentPhase !== 'main') return prev;
+      if (prev.currentPhase !== 'ana') return prev;
       const card = prev.playerHand[index];
       if (!card) return prev;
-      if (card.cardType === 'spell') {
+      if (card.cardType === 'buyu') {
         return handleSpellCard(prev, index);
       }
       return {
         ...prev,
         selectedHandCard: prev.selectedHandCard === index ? null : index,
         selectedFieldCard: null,
-        message: `Selected ${card.name}. Tap an empty field slot to place it.`,
+        message: `${card.name} seçildi. Yerleştirmek için boş bir alana dokun.`,
       };
     });
     haptic();
@@ -244,7 +247,7 @@ export default function GameScreen() {
     const newHand = [...state.playerHand];
     newHand.splice(handIndex, 1);
 
-    if (card.name === 'Healing Light') {
+    if (card.name === 'İyileştirici Işık') {
       const spellPos = getSlotCenter('player', 2);
       addEffect({ type: 'spell', id: nextEffectId(), x: spellPos.x, y: spellPos.y, spellType: 'heal' });
       addEffect({ type: 'damage', id: nextEffectId(), x: spellPos.x, y: spellPos.y - 30, value: 800, dmgType: 'heal' });
@@ -253,11 +256,11 @@ export default function GameScreen() {
         ...state,
         playerHand: newHand,
         playerHP: Math.min(4000, state.playerHP + 800),
-        message: 'Healing Light restored 800 HP!',
+        message: 'İyileştirici Işık 800 yaşam puanı yeniledi!',
         selectedHandCard: null,
       };
     }
-    if (card.name === 'Dark Bolt') {
+    if (card.name === 'Karanlık Yıldırım') {
       const targetPos = getSlotCenter('enemy', 2);
       addEffect({ type: 'spell', id: nextEffectId(), x: targetPos.x, y: targetPos.y, spellType: 'bolt' });
       addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#8b5cf6' });
@@ -270,22 +273,22 @@ export default function GameScreen() {
         playerHand: newHand,
         enemyHP: newEnemyHP,
         damageFlash: 'enemy',
-        message: 'Dark Bolt dealt 500 damage!',
+        message: 'Karanlık Yıldırım 500 hasar verdi!',
         selectedHandCard: null,
-        winner: newEnemyHP <= 0 ? 'player' : null,
-        currentPhase: newEnemyHP <= 0 ? 'gameOver' : state.currentPhase,
+        winner: newEnemyHP <= 0 ? 'oyuncu' : null,
+        currentPhase: newEnemyHP <= 0 ? 'oyunBitti' : state.currentPhase,
       };
     }
-    if (card.name === 'Power Surge') {
-      const hasMonster = state.playerField.some(s => s.card && s.card.cardType === 'monster');
+    if (card.name === 'Güç Patlaması') {
+      const hasMonster = state.playerField.some(s => s.card && s.card.cardType === 'canavar');
       if (!hasMonster) {
-        return { ...state, message: 'No monster to boost! Place a monster first.' };
+        return { ...state, message: 'Güçlendirecek canavar yok! Önce bir canavar yerleştir.' };
       }
       addEffect({ type: 'spell', id: nextEffectId(), x: SCREEN_W / 2, y: SCREEN_H / 2, spellType: 'surge' });
       addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#f59e0b' });
       hapticMedium();
       const newField = state.playerField.map(s => {
-        if (s.card && s.card.cardType === 'monster') {
+        if (s.card && s.card.cardType === 'canavar') {
           return { card: { ...s.card, attack: s.card.attack + 500 } };
         }
         return s;
@@ -294,7 +297,7 @@ export default function GameScreen() {
         ...state,
         playerHand: newHand,
         playerField: newField,
-        message: 'Power Surge! All monsters +500 ATK!',
+        message: 'Güç Patlaması! Tüm canavarlar +500 saldırı gücü kazandı!',
         selectedHandCard: null,
       };
     }
@@ -304,20 +307,20 @@ export default function GameScreen() {
   const placeCard = useCallback((slotIndex: number) => {
     if (animatingBattle) return;
     setGame(prev => {
-      if (prev.currentPhase !== 'main') return prev;
+      if (prev.currentPhase !== 'ana') return prev;
       if (prev.selectedHandCard === null) return prev;
       if (prev.playerField[slotIndex].card !== null) return prev;
 
       const card = prev.playerHand[prev.selectedHandCard];
       if (!card) return prev;
 
-      if (card.cardType === 'monster') {
+      if (card.cardType === 'canavar') {
         setPendingPlacement({ handIndex: prev.selectedHandCard, slotIndex });
         setModeModalVisible(true);
         return prev;
       }
 
-      if (card.cardType === 'trap') {
+      if (card.cardType === 'tuzak') {
         const newHand = [...prev.playerHand];
         newHand.splice(prev.selectedHandCard, 1);
         const newField = [...prev.playerField];
@@ -327,7 +330,7 @@ export default function GameScreen() {
           playerHand: newHand,
           playerField: newField,
           selectedHandCard: null,
-          message: `Set ${card.name} face-down as a trap!`,
+          message: `${card.name} tuzak olarak kapalı yerleştirildi!`,
         };
       }
       return prev;
@@ -354,7 +357,7 @@ export default function GameScreen() {
         playerHand: newHand,
         playerField: newField,
         selectedHandCard: null,
-        message: `${card.name} summoned in ${mode} mode!`,
+        message: `${card.name} ${mode === 'saldiri' ? 'saldırı' : 'savunma'} modunda çağrıldı!`,
       };
     });
 
@@ -365,10 +368,10 @@ export default function GameScreen() {
   const selectFieldCard = useCallback((index: number) => {
     if (animatingBattle) return;
     setGame(prev => {
-      if (prev.currentPhase !== 'battle' && prev.currentPhase !== 'main') return prev;
+      if (prev.currentPhase !== 'savas' && prev.currentPhase !== 'ana') return prev;
       const slot = prev.playerField[index];
       if (!slot.card) return prev;
-      if (slot.card.cardType === 'trap') return prev;
+      if (slot.card.cardType === 'tuzak') return prev;
 
       const isDeselecting = prev.selectedFieldCard === index;
       return {
@@ -376,10 +379,10 @@ export default function GameScreen() {
         selectedFieldCard: isDeselecting ? null : index,
         selectedHandCard: null,
         message: isDeselecting
-          ? 'Card deselected.'
-          : prev.currentPhase === 'battle'
-          ? `${slot.card.name} ready! Now tap an enemy card to attack.`
-          : `${slot.card.name} selected. Enter battle phase to attack.`,
+          ? 'Kart seçimi iptal edildi.'
+          : prev.currentPhase === 'savas'
+          ? `${slot.card.name} hazır! Saldırmak için bir düşman kartına dokun.`
+          : `${slot.card.name} seçildi. Saldırmak için savaş fazına geç.`,
       };
     });
     haptic();
@@ -388,15 +391,15 @@ export default function GameScreen() {
   const enterBattlePhase = useCallback(() => {
     if (animatingBattle) return;
     setGame(prev => {
-      if (prev.currentPhase !== 'main') return prev;
-      const hasAttacker = prev.playerField.some(s => s.card && s.card.cardType === 'monster');
+      if (prev.currentPhase !== 'ana') return prev;
+      const hasAttacker = prev.playerField.some(s => s.card && s.card.cardType === 'canavar');
       if (!hasAttacker) {
-        return { ...prev, message: 'Place a monster first before entering battle!' };
+        return { ...prev, message: 'Savaşa girmeden önce bir canavar yerleştir!' };
       }
       return {
         ...prev,
-        currentPhase: 'battle',
-        message: 'Battle Phase! Select your monster, then target an enemy.',
+        currentPhase: 'savas',
+        message: 'Savaş Fazı! Canavarını seç ve hedefini belirle.',
       };
     });
     hapticHeavy();
@@ -408,9 +411,9 @@ export default function GameScreen() {
     if (animatingBattle) return;
 
     const currentGame = game;
-    if (currentGame.currentPhase !== 'battle') return;
+    if (currentGame.currentPhase !== 'savas') return;
     if (currentGame.selectedFieldCard === null) {
-      setGame(prev => ({ ...prev, message: 'Select your card first!' }));
+      setGame(prev => ({ ...prev, message: 'Önce kartını seç!' }));
       return;
     }
 
@@ -475,22 +478,19 @@ export default function GameScreen() {
       if (!defCard) {
         const dmg = atkCard.attack;
         newEnemyHP = Math.max(0, newEnemyHP - dmg);
-        msg = `Direct attack! ${atkCard.name} deals ${dmg} damage!`;
+        msg = `Doğrudan saldırı! ${atkCard.name}, ${dmg} hasar verdi!`;
 
         const defPos = getSlotCenter('enemy', defIdx);
         addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#ef4444' });
         addEffect({ type: 'damage', id: nextEffectId(), x: defPos.x, y: defPos.y, value: dmg, dmgType: 'critical' });
-      } else if (defCard.cardType === 'trap') {
-        // ... (existing trap logic)
-        const trapNames = ['Mirror Wall', 'Shadow Snare', 'Ancient Trap'];
-        const isMirror = defCard.name.includes('Mirror') || (defCard.name.includes('Ancient') && Math.random() > 0.5);
-        
+      } else if (defCard.cardType === 'tuzak') {
+        const isMirror = defCard.name.includes('Kadim') || defCard.name.includes('Tuzak');
         if (isMirror) {
           const newAtk = Math.floor(atkCard.attack / 2);
           newPlayerField[atkIdx] = { card: { ...atkCard, attack: newAtk } };
           newEnemyField[defIdx] = { card: null };
           destroyed.push({ side: 'enemy', index: defIdx });
-          msg = `Trap! ${defCard.name} activated! ${atkCard.name}'s ATK reduced!`;
+          msg = `Tuzak! ${defCard.name} aktifleşti! ${atkCard.name}'in SAL gücü düştü!`;
 
           const defPos = getSlotCenter('enemy', defIdx);
           addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#06b6d4' });
@@ -500,7 +500,7 @@ export default function GameScreen() {
           newEnemyField[defIdx] = { card: null };
           destroyed.push({ side: 'player', index: atkIdx });
           destroyed.push({ side: 'enemy', index: defIdx });
-          msg = `Trap! ${defCard.name} destroyed ${atkCard.name}!`;
+          msg = `Tuzak! ${defCard.name}, ${atkCard.name}'i yok etti!`;
 
           const atkPos = getSlotCenter('player', atkIdx);
           const defPos = getSlotCenter('enemy', defIdx);
@@ -510,10 +510,10 @@ export default function GameScreen() {
         }
       } else {
         const atkVal = atkCard.attack;
-        const defVal = defCard.mode === 'defense' ? defCard.defense : defCard.attack;
+        const defVal = defCard.mode === 'savunma' ? defCard.defense : defCard.attack;
 
         if (atkVal > defVal) {
-          const dmg = defCard.mode === 'defense' ? 0 : atkVal - defVal;
+          const dmg = defCard.mode === 'savunma' ? 0 : atkVal - defVal;
           newEnemyField[defIdx] = { card: null };
           destroyed.push({ side: 'enemy', index: defIdx });
           newEnemyHP = Math.max(0, newEnemyHP - dmg);
@@ -523,9 +523,9 @@ export default function GameScreen() {
           if (dmg > 0) {
             addEffect({ type: 'damage', id: nextEffectId(), x: defPos.x, y: defPos.y - 20, value: dmg, dmgType: 'damage' });
           }
-          msg = `${atkCard.name} destroys ${defCard.name}!${dmg > 0 ? ` -${dmg} HP!` : ''}`;
+          msg = `${atkCard.name}, ${defCard.name}'i yok etti!${dmg > 0 ? ` -${dmg} YP!` : ''}`;
         } else if (atkVal < defVal) {
-          const dmg = defCard.mode === 'defense' ? 0 : defVal - atkVal;
+          const dmg = defCard.mode === 'savunma' ? 0 : defVal - atkVal;
           newPlayerField[atkIdx] = { card: null };
           destroyed.push({ side: 'player', index: atkIdx });
           newPlayerHP = Math.max(0, newPlayerHP - dmg);
@@ -535,7 +535,7 @@ export default function GameScreen() {
           if (dmg > 0) {
             addEffect({ type: 'damage', id: nextEffectId(), x: atkPos.x, y: atkPos.y - 20, value: dmg, dmgType: 'damage' });
           }
-          msg = `${defCard.name} counters! ${atkCard.name} destroyed!${dmg > 0 ? ` -${dmg} HP!` : ''}`;
+          msg = `${defCard.name} karşı koydu! ${atkCard.name} yok edildi!${dmg > 0 ? ` -${dmg} YP!` : ''}`;
         } else {
           newPlayerField[atkIdx] = { card: null };
           newEnemyField[defIdx] = { card: null };
@@ -546,20 +546,20 @@ export default function GameScreen() {
           const defPos = getSlotCenter('enemy', defIdx);
           addEffect({ type: 'shatter', id: nextEffectId(), x: atkPos.x, y: atkPos.y, color: '#f59e0b' });
           addEffect({ type: 'shatter', id: nextEffectId(), x: defPos.x, y: defPos.y, color: '#f59e0b' });
-          msg = 'Clash! Both cards destroyed!';
+          msg = 'Çarpışma! İki kart da yok edildi!';
         }
       }
 
       let winner = prev.winner;
-      let phase: GameState['currentPhase'] = 'battle';
+      let phase: GameState['currentPhase'] = 'savas';
       if (newEnemyHP <= 0) {
-        winner = 'player';
-        phase = 'gameOver';
-        msg += ' YOU WIN!';
+        winner = 'oyuncu';
+        phase = 'oyunBitti';
+        msg += ' KAZANDIN!';
       } else if (newPlayerHP <= 0) {
-        winner = 'enemy';
-        phase = 'gameOver';
-        msg += ' YOU LOSE!';
+        winner = 'dusman';
+        phase = 'oyunBitti';
+        msg += ' KAYBETTİN!';
       }
 
       setDestroyingSlots(destroyed);
@@ -589,15 +589,15 @@ export default function GameScreen() {
   const endTurn = useCallback(() => {
     if (animatingBattle) return;
     setGame(prev => {
-      if (prev.currentPhase === 'gameOver' || prev.currentPhase === 'enemyTurn') return prev;
+      if (prev.currentPhase === 'oyunBitti' || prev.currentPhase === 'dusmanSirasi') return prev;
       return {
         ...prev,
-        currentPhase: 'enemyTurn',
+        currentPhase: 'dusmanSirasi',
         selectedFieldCard: null,
         selectedHandCard: null,
         destroyedSlots: [],
         damageFlash: null,
-        message: 'Enemy turn...',
+        message: 'Düşman sırası...',
       };
     });
     haptic();
@@ -628,21 +628,21 @@ export default function GameScreen() {
         .map((s, i) => (s.card === null ? i : -1))
         .filter(i => i >= 0);
 
-      const monstersInHand = state.enemyHand.filter(c => c.cardType === 'monster');
-      const spellsInHand = state.enemyHand.filter(c => c.cardType === 'spell');
+      const monstersInHand = state.enemyHand.filter(c => c.cardType === 'canavar');
+      const spellsInHand = state.enemyHand.filter(c => c.cardType === 'buyu');
 
       if (spellsInHand.length > 0 && Math.random() > 0.4) {
         const spell = spellsInHand[0];
         const spellIdx = state.enemyHand.indexOf(spell);
         state.enemyHand.splice(spellIdx, 1);
 
-        if (spell.name === 'Healing Light') {
+        if (spell.name === 'İyileştirici Işık') {
           state.enemyHP = Math.min(4000, state.enemyHP + 800);
           const pos = getSlotCenter('enemy', 2);
           addEffect({ type: 'spell', id: nextEffectId(), x: pos.x, y: pos.y, spellType: 'heal' });
           addEffect({ type: 'damage', id: nextEffectId(), x: pos.x, y: pos.y - 20, value: 800, dmgType: 'heal' });
-          state.message = 'Enemy used Healing Light! +800 HP!';
-        } else if (spell.name === 'Dark Bolt') {
+          state.message = 'Düşman İyileştirici Işık kullandı! +800 YP!';
+        } else if (spell.name === 'Karanlık Yıldırım') {
           state.playerHP = Math.max(0, state.playerHP - 500);
           state.damageFlash = 'player';
           const pos = getSlotCenter('player', 2);
@@ -650,17 +650,17 @@ export default function GameScreen() {
           addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#8b5cf6' });
           addEffect({ type: 'damage', id: nextEffectId(), x: pos.x, y: pos.y - 20, value: 500, dmgType: 'damage' });
           triggerScreenShake(0.8);
-          state.message = 'Enemy used Dark Bolt! -500 HP!';
-        } else if (spell.name === 'Power Surge') {
+          state.message = 'Düşman Karanlık Yıldırım kullandı! -500 YP!';
+        } else if (spell.name === 'Güç Patlaması') {
           state.enemyField = state.enemyField.map(s => {
-            if (s.card && s.card.cardType === 'monster') {
+            if (s.card && s.card.cardType === 'canavar') {
               return { card: { ...s.card, attack: s.card.attack + 500 } };
             }
             return s;
           });
           addEffect({ type: 'spell', id: nextEffectId(), x: SCREEN_W / 2, y: SCREEN_H * 0.3, spellType: 'surge' });
           addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#f59e0b' });
-          state.message = 'Enemy used Power Surge! All monsters +500 ATK!';
+          state.message = 'Düşman Güç Patlaması kullandı! Tüm canavarlar +500 SAL!';
         }
       }
 
@@ -669,12 +669,12 @@ export default function GameScreen() {
         const handIdx = state.enemyHand.indexOf(strongest);
         state.enemyHand.splice(handIdx, 1);
         const slot = emptySlots[0];
-        const mode: CardMode = strongest.attack >= strongest.defense ? 'attack' : 'defense';
+        const mode: CardMode = strongest.attack >= strongest.defense ? 'saldiri' : 'savunma';
         state.enemyField[slot] = { card: { ...strongest, mode, faceDown: false } };
-        state.message = `Enemy summoned ${strongest.name} in ${mode} mode!`;
+        state.message = `Düşman ${strongest.name} çağırdı (${mode === 'saldiri' ? 'Saldırı' : 'Savunma'})!`;
       }
 
-      const trapsInHand = state.enemyHand.filter(c => c.cardType === 'trap');
+      const trapsInHand = state.enemyHand.filter(c => c.cardType === 'tuzak');
       const emptySlots2 = state.enemyField.map((s, i) => (s.card === null ? i : -1)).filter(i => i >= 0);
       if (trapsInHand.length > 0 && emptySlots2.length > 0) {
         const trap = trapsInHand[0];
@@ -700,16 +700,16 @@ export default function GameScreen() {
 
       const enemyMonsters = prev.enemyField
         .map((s, i) => ({ slot: s, index: i }))
-        .filter(x => x.slot.card && x.slot.card.cardType === 'monster' && x.slot.card.mode === 'attack');
+        .filter(x => x.slot.card && x.slot.card.cardType === 'canavar' && x.slot.card.mode === 'saldiri');
 
       if (enemyMonsters.length === 0) {
         setTimeout(() => {
           setAnimatingBattle(false);
           setGame(p => ({
             ...p,
-            currentPhase: 'draw',
+            currentPhase: 'cekme',
             turn: p.turn + 1,
-            message: 'Your turn! Draw a card.',
+            message: 'Senin sıran! Bir kart çek.',
           }));
         }, 300);
         return prev;
@@ -728,8 +728,8 @@ export default function GameScreen() {
 
       if (playerCards.length > 0) {
         const weakest = [...playerCards].sort((a, b) => {
-          const aVal = a.slot.card!.mode === 'defense' ? a.slot.card!.defense : a.slot.card!.attack;
-          const bVal = b.slot.card!.mode === 'defense' ? b.slot.card!.defense : b.slot.card!.attack;
+          const aVal = a.slot.card!.mode === 'savunma' ? a.slot.card!.defense : a.slot.card!.attack;
+          const bVal = b.slot.card!.mode === 'savunma' ? b.slot.card!.defense : b.slot.card!.attack;
           return aVal - bVal;
         })[0];
         targetIdx = weakest.index;
@@ -766,21 +766,22 @@ export default function GameScreen() {
             if (!targetCard) {
               newState.playerHP = Math.max(0, newState.playerHP - atkCard.attack);
               newState.damageFlash = 'player';
-              newState.message = `${atkCard.name} attacks directly! -${atkCard.attack} HP!`;
+              newState.message = `${atkCard.name} doğrudan saldırdı! -${atkCard.attack} YP!`;
               addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#ef4444' });
               addEffect({ type: 'damage', id: nextEffectId(), x: defPos.x, y: defPos.y, value: atkCard.attack, dmgType: 'critical' });
               triggerScreenShake(1.5);
               hapticHeavy();
-            } else if (targetCard.cardType === 'trap') {
-              if (targetCard.name === 'Mirror Wall') {
+            } else if (targetCard.cardType === 'tuzak') {
+              const isMirror = targetCard.name.includes('Kadim') || targetCard.name.includes('Tuzak');
+              if (isMirror) {
                 const newAtk = Math.floor(atkCard.attack / 2);
                 newState.enemyField[attackerIdx] = { card: { ...atkCard, attack: newAtk } };
                 newState.playerField[targetIdx] = { card: null };
                 destroyed.push({ side: 'player', index: targetIdx });
                 addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#06b6d4' });
                 addEffect({ type: 'shatter', id: nextEffectId(), x: defPos.x, y: defPos.y, color: '#06b6d4' });
-                newState.message = `Trap! Mirror Wall halved ${atkCard.name}'s ATK to ${newAtk}!`;
-              } else if (targetCard.name === 'Shadow Snare') {
+                newState.message = `Tuzak! ${targetCard.name} ${atkCard.name}'in SAL gücünü ${newAtk}'e düşürdü!`;
+              } else {
                 newState.enemyField[attackerIdx] = { card: null };
                 newState.playerField[targetIdx] = { card: null };
                 destroyed.push({ side: 'enemy', index: attackerIdx });
@@ -788,14 +789,14 @@ export default function GameScreen() {
                 addEffect({ type: 'screenFlash', id: nextEffectId(), color: '#ef4444' });
                 addEffect({ type: 'shatter', id: nextEffectId(), x: atkPos.x, y: atkPos.y, color: '#ef4444' });
                 addEffect({ type: 'shatter', id: nextEffectId(), x: defPos.x, y: defPos.y, color: '#8b5cf6' });
-                newState.message = `Trap! Shadow Snare destroyed ${atkCard.name}!`;
+                newState.message = `Tuzak! ${targetCard.name}, ${atkCard.name}'i yok etti!`;
               }
               triggerScreenShake(1);
               hapticHeavy();
             } else {
-              const defVal = targetCard.mode === 'defense' ? targetCard.defense : targetCard.attack;
+              const defVal = targetCard.mode === 'savunma' ? targetCard.defense : targetCard.attack;
               if (atkCard.attack > defVal) {
-                const dmg = targetCard.mode === 'defense' ? 0 : atkCard.attack - defVal;
+                const dmg = targetCard.mode === 'savunma' ? 0 : atkCard.attack - defVal;
                 newState.playerField[targetIdx] = { card: null };
                 destroyed.push({ side: 'player', index: targetIdx });
                 newState.playerHP = Math.max(0, newState.playerHP - dmg);
@@ -804,16 +805,16 @@ export default function GameScreen() {
                 if (dmg > 0) {
                   addEffect({ type: 'damage', id: nextEffectId(), x: defPos.x, y: defPos.y - 20, value: dmg, dmgType: 'damage' });
                 }
-                newState.message = `${atkCard.name} destroys ${targetCard.name}!${dmg > 0 ? ` -${dmg} HP!` : ''}`;
+                newState.message = `${atkCard.name}, ${targetCard.name}'i yok etti!${dmg > 0 ? ` -${dmg} YP!` : ''}`;
                 triggerScreenShake(1);
                 hapticHeavy();
               } else if (atkCard.attack < defVal) {
-                const dmg = targetCard.mode === 'defense' ? 0 : defVal - atkCard.attack;
+                const dmg = targetCard.mode === 'savunma' ? 0 : defVal - atkCard.attack;
                 newState.enemyField[attackerIdx] = { card: null };
                 destroyed.push({ side: 'enemy', index: attackerIdx });
                 newState.enemyHP = Math.max(0, newState.enemyHP - dmg);
                 addEffect({ type: 'shatter', id: nextEffectId(), x: atkPos.x, y: atkPos.y, color: '#3b82f6' });
-                newState.message = `${targetCard.name} counters! ${atkCard.name} destroyed!`;
+                newState.message = `${targetCard.name} karşı koydu! ${atkCard.name} yok edildi!`;
                 triggerScreenShake(0.8);
                 hapticMedium();
               } else {
@@ -823,24 +824,24 @@ export default function GameScreen() {
                 destroyed.push({ side: 'enemy', index: attackerIdx });
                 addEffect({ type: 'shatter', id: nextEffectId(), x: atkPos.x, y: atkPos.y, color: '#f59e0b' });
                 addEffect({ type: 'shatter', id: nextEffectId(), x: defPos.x, y: defPos.y, color: '#f59e0b' });
-                newState.message = 'Clash! Both cards destroyed!';
+                newState.message = 'Çarpışma! İki kart da yok edildi!';
                 triggerScreenShake(1.2);
                 hapticHeavy();
               }
             }
 
             if (newState.playerHP <= 0) {
-              newState.winner = 'enemy';
-              newState.currentPhase = 'gameOver';
-              newState.message += ' YOU LOSE!';
+              newState.winner = 'dusman';
+              newState.currentPhase = 'oyunBitti';
+              newState.message += ' KAYBETTİN!';
             } else if (newState.enemyHP <= 0) {
-              newState.winner = 'player';
-              newState.currentPhase = 'gameOver';
-              newState.message += ' YOU WIN!';
+              newState.winner = 'oyuncu';
+              newState.currentPhase = 'oyunBitti';
+              newState.message += ' KAZANDIN!';
             } else {
-              newState.currentPhase = 'draw';
+              newState.currentPhase = 'cekme';
               newState.turn = newState.turn + 1;
-              newState.message += ' Your turn! Draw a card.';
+              newState.message += ' Senin sıran! Kart çek.';
             }
 
             newState.destroyedSlots = destroyed;
@@ -886,18 +887,18 @@ export default function GameScreen() {
       <ImageBackground source={cardImages.background} style={styles.bg} resizeMode="cover">
         <View style={[styles.startOverlay, { paddingTop: topInset + 40, paddingBottom: bottomInset + 20 }]}>
           <Animated.View entering={FadeIn.duration(800)} style={styles.startContent}>
-            <Text style={styles.startTitle}>DUEL ARENA</Text>
-            <Text style={styles.startSubtitle}>Fantasy Card Battle</Text>
+            <Text style={styles.startTitle}>DUELLO ARENASI</Text>
+            <Text style={styles.startSubtitle}>Fantastik Kart Savaşı</Text>
             <View style={styles.startDivider} />
             <Text style={styles.startDesc}>
-              Draw cards, summon monsters, cast spells, and defeat your opponent in this epic card battle!
+              Kart çek, canavarlarını çağır, büyülerini yap ve bu destansı kart savaşında rakibini alt et!
             </Text>
             <Pressable
               style={({ pressed }) => [styles.startBtn, pressed && { opacity: 0.8, transform: [{ scale: 0.96 }] }]}
               onPress={startNewGame}
             >
               <Ionicons name="flash" size={20} color="#000" />
-              <Text style={styles.startBtnText}>START DUEL</Text>
+              <Text style={styles.startBtnText}>DÜELLOYA BAŞLA</Text>
             </Pressable>
           </Animated.View>
         </View>
@@ -905,28 +906,28 @@ export default function GameScreen() {
     );
   }
 
-  if (game.currentPhase === 'gameOver') {
+  if (game.currentPhase === 'oyunBitti') {
     return (
       <ImageBackground source={cardImages.background} style={styles.bg} resizeMode="cover">
         <View style={[styles.startOverlay, { paddingTop: topInset + 40, paddingBottom: bottomInset + 20 }]}>
           <Animated.View entering={FadeIn.duration(600)} style={styles.startContent}>
-            <Text style={[styles.startTitle, { color: game.winner === 'player' ? '#f59e0b' : '#ef4444' }]}>
-              {game.winner === 'player' ? 'VICTORY!' : 'DEFEAT!'}
+            <Text style={[styles.startTitle, { color: game.winner === 'oyuncu' ? '#f59e0b' : '#ef4444' }]}>
+              {game.winner === 'oyuncu' ? 'ZAFER!' : 'BOZGUN!'}
             </Text>
             <Text style={styles.startSubtitle}>
-              {game.winner === 'player' ? 'You have won the duel!' : 'The enemy has defeated you.'}
+              {game.winner === 'oyuncu' ? 'Düelloyu kazandın!' : 'Düşman seni mağlup etti.'}
             </Text>
             <View style={styles.gameOverStats}>
               <View style={styles.goStatRow}>
-                <Text style={styles.goStatLabel}>Your HP</Text>
+                <Text style={styles.goStatLabel}>Senin YP</Text>
                 <Text style={[styles.goStatValue, { color: '#10b981' }]}>{game.playerHP}</Text>
               </View>
               <View style={styles.goStatRow}>
-                <Text style={styles.goStatLabel}>Enemy HP</Text>
+                <Text style={styles.goStatLabel}>Düşman YP</Text>
                 <Text style={[styles.goStatValue, { color: '#ef4444' }]}>{game.enemyHP}</Text>
               </View>
               <View style={styles.goStatRow}>
-                <Text style={styles.goStatLabel}>Turns</Text>
+                <Text style={styles.goStatLabel}>Tur Sayısı</Text>
                 <Text style={styles.goStatValue}>{game.turn}</Text>
               </View>
             </View>
@@ -935,7 +936,7 @@ export default function GameScreen() {
               onPress={startNewGame}
             >
               <Ionicons name="refresh" size={20} color="#000" />
-              <Text style={styles.startBtnText}>NEW DUEL</Text>
+              <Text style={styles.startBtnText}>YENİ DÜELLO</Text>
             </Pressable>
           </Animated.View>
         </View>
@@ -947,17 +948,21 @@ export default function GameScreen() {
     <ImageBackground source={cardImages.background} style={styles.bg} resizeMode="cover">
       <Animated.View style={[styles.overlay, { paddingTop: topInset + 4, paddingBottom: bottomInset + 4 }, screenShakeStyle]}>
         <View style={styles.topBar}>
+          <Pressable onPress={() => router.push('/collection')} style={styles.collectionBtn}>
+            <Ionicons name="library" size={20} color={Colors.gold} />
+            <Text style={styles.collectionText}>Koleksiyon</Text>
+          </Pressable>
           <HPBar
             hp={game.enemyHP}
             maxHP={4000}
-            name="Dragon Lord"
+            name="Ejderha Lordu"
             isEnemy
             flash={game.damageFlash === 'enemy'}
           />
           <View style={styles.turnBadge}>
             <Text style={styles.turnText}>T{game.turn}</Text>
           </View>
-          <DeckPile count={game.enemyDeck.length} label="DECK" />
+          <DeckPile count={game.enemyDeck.length} label="DESTE" />
         </View>
 
         <View style={styles.fieldArea}>
@@ -1013,52 +1018,52 @@ export default function GameScreen() {
         </View>
 
         <View style={styles.actionBar}>
-          {game.currentPhase === 'draw' && (
+          {game.currentPhase === 'cekme' && (
             <Pressable
               style={({ pressed }) => [styles.actionBtn, styles.drawBtn, pressed && styles.actionBtnPressed]}
               onPress={drawCard}
             >
               <MaterialCommunityIcons name="cards-outline" size={16} color="#06b6d4" />
-              <Text style={[styles.actionBtnText, { color: '#06b6d4' }]}>Draw</Text>
+              <Text style={[styles.actionBtnText, { color: '#06b6d4' }]}>Kart Çek</Text>
             </Pressable>
           )}
-          {game.currentPhase === 'main' && (
+          {game.currentPhase === 'ana' && (
             <Pressable
               style={({ pressed }) => [styles.actionBtn, styles.battleBtn, pressed && styles.actionBtnPressed]}
               onPress={enterBattlePhase}
             >
               <Ionicons name="flash" size={16} color="#ef4444" />
-              <Text style={[styles.actionBtnText, { color: '#ef4444' }]}>Battle</Text>
+              <Text style={[styles.actionBtnText, { color: '#ef4444' }]}>Savaş</Text>
             </Pressable>
           )}
-          {game.currentPhase === 'battle' && game.selectedFieldCard !== null && (
+          {game.currentPhase === 'savas' && game.selectedFieldCard !== null && (
             <View style={styles.targetHint}>
               <Ionicons name="arrow-up" size={14} color="#ef4444" />
-              <Text style={styles.targetHintText}>Tap enemy card to attack</Text>
+              <Text style={styles.targetHintText}>Hedefe dokun!</Text>
             </View>
           )}
-          {(game.currentPhase === 'main' || game.currentPhase === 'battle') && (
+          {(game.currentPhase === 'ana' || game.currentPhase === 'savas') && (
             <Pressable
               style={({ pressed }) => [styles.actionBtn, styles.endBtn, pressed && styles.actionBtnPressed]}
               onPress={endTurn}
               disabled={animatingBattle}
             >
               <Ionicons name="arrow-forward" size={16} color="#f59e0b" />
-              <Text style={[styles.actionBtnText, { color: '#f59e0b' }]}>End Turn</Text>
+              <Text style={[styles.actionBtnText, { color: '#f59e0b' }]}>Sırayı Bitir</Text>
             </Pressable>
           )}
-          {game.currentPhase === 'enemyTurn' && (
+          {game.currentPhase === 'dusmanSirasi' && (
             <View style={styles.enemyTurnIndicator}>
               <MaterialCommunityIcons name="sword-cross" size={16} color="#ef4444" />
-              <Text style={styles.enemyTurnText}>Enemy is playing...</Text>
+              <Text style={styles.enemyTurnText}>Düşman oynuyor...</Text>
             </View>
           )}
         </View>
 
         <View style={styles.bottomBar}>
-          <DeckPile count={game.playerDeck.length} />
+          <DeckPile count={game.playerDeck.length} label="DESTE" />
           <View style={styles.playerHPRow}>
-            <HPBar hp={game.playerHP} maxHP={4000} name="You" flash={game.damageFlash === 'player'} />
+            <HPBar hp={game.playerHP} maxHP={4000} name="Sen" flash={game.damageFlash === 'player'} />
           </View>
           <View style={styles.handCount}>
             <Ionicons name="hand-left-outline" size={14} color="#94a3b8" />
@@ -1302,6 +1307,23 @@ const styles = StyleSheet.create({
   },
   actionBtnText: {
     fontSize: 11,
+    fontFamily: 'Cinzel_700Bold',
+  },
+  collectionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.3)',
+    marginRight: 8,
+  },
+  collectionText: {
+    color: Colors.gold,
+    fontSize: 10,
     fontFamily: 'Cinzel_700Bold',
   },
   targetHint: {

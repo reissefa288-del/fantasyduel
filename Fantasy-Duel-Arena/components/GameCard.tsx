@@ -118,7 +118,7 @@ export default function GameCard({
 
         <View style={[styles.typeTag, { backgroundColor: cardTypeColor }]}>
           <Text style={styles.typeTagText}>
-            {card.cardType === 'monster' ? (card.mode === 'defense' ? 'DEF' : 'ATK') : card.cardType.toUpperCase()}
+            {card.cardType === 'canavar' ? (card.mode === 'savunma' ? 'SAV' : 'SAL') : card.cardType.toUpperCase()}
           </Text>
         </View>
 

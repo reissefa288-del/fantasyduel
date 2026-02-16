@@ -27,7 +27,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd Fantasy-Duel-Arena && npm run dev"
+args = "cd Fantasy-Duel-Arena && npx expo start --web --port 5000 --localhost"
 waitForPort = 5000
 
 [[ports]]

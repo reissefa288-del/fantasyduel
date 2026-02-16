@@ -8,16 +8,16 @@ interface BattleLogProps {
 }
 
 export default function BattleLog({ message, phase }: BattleLogProps) {
-  const phaseLabel = phase === 'draw' ? 'DRAW' 
-    : phase === 'main' ? 'MAIN' 
-    : phase === 'battle' ? 'BATTLE' 
-    : phase === 'end' ? 'END' 
-    : phase === 'enemyTurn' ? 'ENEMY' 
-    : phase === 'gameOver' ? 'GAME OVER' : '';
+  const phaseLabel = phase === 'cekme' ? 'ÇEKME' 
+    : phase === 'ana' ? 'ANA' 
+    : phase === 'savas' ? 'SAVAŞ' 
+    : phase === 'son' ? 'SON' 
+    : phase === 'dusmanSirasi' ? 'DÜŞMAN' 
+    : phase === 'oyunBitti' ? 'OYUN BİTTİ' : '';
 
-  const phaseColor = phase === 'battle' ? '#ef4444' 
-    : phase === 'enemyTurn' ? '#ef4444' 
-    : phase === 'gameOver' ? '#f59e0b' 
+  const phaseColor = phase === 'savas' ? '#ef4444' 
+    : phase === 'dusmanSirasi' ? '#ef4444' 
+    : phase === 'oyunBitti' ? '#f59e0b' 
     : '#06b6d4';
 
   return (

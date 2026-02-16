@@ -18,31 +18,31 @@ export default function ModeModal({ visible, card, onSelect, onCancel }: ModeMod
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.overlay}>
         <View style={styles.modal}>
-          <Text style={styles.title}>Choose Position</Text>
+          <Text style={styles.title}>Pozisyon Seç</Text>
           <Text style={styles.cardName}>{card.name}</Text>
 
           <View style={styles.buttonsRow}>
             <Pressable
               style={({ pressed }) => [styles.modeBtn, styles.attackBtn, pressed && styles.pressed]}
-              onPress={() => onSelect('attack')}
+              onPress={() => onSelect('saldiri')}
             >
               <Ionicons name="flash" size={28} color="#f59e0b" />
-              <Text style={styles.modeBtnLabel}>Attack</Text>
-              <Text style={styles.modeValue}>ATK {card.attack}</Text>
+              <Text style={styles.modeBtnLabel}>Saldırı</Text>
+              <Text style={styles.modeValue}>SAL {card.attack}</Text>
             </Pressable>
 
             <Pressable
               style={({ pressed }) => [styles.modeBtn, styles.defenseBtn, pressed && styles.pressed]}
-              onPress={() => onSelect('defense')}
+              onPress={() => onSelect('savunma')}
             >
               <Ionicons name="shield" size={28} color="#3b82f6" />
-              <Text style={styles.modeBtnLabel}>Defense</Text>
-              <Text style={styles.modeValue}>DEF {card.defense}</Text>
+              <Text style={styles.modeBtnLabel}>Savunma</Text>
+              <Text style={styles.modeValue}>SAV {card.defense}</Text>
             </Pressable>
           </View>
 
           <Pressable style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]} onPress={onCancel}>
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>İptal</Text>
           </Pressable>
         </View>
       </View>
